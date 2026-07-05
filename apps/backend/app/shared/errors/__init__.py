@@ -1,8 +1,19 @@
-"""Reusable system-wide error codes and error definitions.
+"""Shared errors and exception definitions for the application."""
 
-Enables consistent domain and infrastructure error classification.
-"""
 from enum import StrEnum
+
+from app.shared.errors.builders import build_problem_details
+from app.shared.errors.exceptions import (
+    AppException,
+    ConflictError,
+    DomainException,
+    ForbiddenError,
+    InfrastructureException,
+    NotFoundError,
+    UnauthorizedError,
+    ValidationError,
+)
+from app.shared.errors.problem_details import ProblemDetails
 
 
 class ErrorCode(StrEnum):
@@ -16,5 +27,15 @@ class ErrorCode(StrEnum):
 
 
 __all__ = [
+    "AppException",
+    "ConflictError",
+    "DomainException",
     "ErrorCode",
+    "ForbiddenError",
+    "InfrastructureException",
+    "NotFoundError",
+    "ProblemDetails",
+    "UnauthorizedError",
+    "ValidationError",
+    "build_problem_details",
 ]

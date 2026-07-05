@@ -1,3 +1,5 @@
+"""Context manager and contextvars helper for structured logging context."""
+
 from collections.abc import Generator
 from contextlib import contextmanager
 from contextvars import ContextVar

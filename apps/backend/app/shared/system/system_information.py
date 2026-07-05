@@ -1,3 +1,5 @@
+"""System metadata and build environment information helper."""
+
 import os
 import sys
 from dataclasses import dataclass

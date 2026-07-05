@@ -1,3 +1,5 @@
+"""Docker healthcheck script to verify backend service liveness."""
+
 import os
 import sys
 import urllib.request

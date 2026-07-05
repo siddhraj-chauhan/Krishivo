@@ -1,3 +1,5 @@
+"""Utility function and class to redact sensitive fields from data structures."""
+
 from typing import Any
 
 DEFAULT_SENSITIVE_KEYS = {

@@ -1,3 +1,5 @@
+"""Structured JSON log formatter for production environments."""
+
 import json
 import logging
 from typing import Any

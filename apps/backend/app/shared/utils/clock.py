@@ -1,3 +1,5 @@
+"""Concrete Clock implementation using standard python datetime."""
+
 from datetime import UTC, datetime
 
 from app.shared.interfaces.clock import Clock

@@ -1,4 +1,7 @@
+"""Request execution context tracking and management."""
+
 import dataclasses
+import time
 from collections.abc import Generator
 from contextlib import contextmanager
 from contextvars import ContextVar, Token
@@ -29,6 +32,10 @@ class RequestContext:
     session_id: str | None = None
     client_ip: str | None = None
     user_agent: str | None = None
+    request_method: str | None = None
+    request_path: str | None = None
+    request_started_at: str | None = None  # ISO format string for start time
+    monotonic_start: float = dataclasses.field(default_factory=time.perf_counter)
 
     @classmethod
     def create(
@@ -42,7 +49,13 @@ class RequestContext:
         session_id: str | None = None,
         client_ip: str | None = None,
         user_agent: str | None = None,
+        request_method: str | None = None,
+        request_path: str | None = None,
+        request_started_at: str | None = None,
+        monotonic_start: float | None = None,
         # Backward-compatible fields
+        request_start_time: str | None = None,
+        start_time: float | None = None,
         request_id: str | None = None,
         correlation_id: str | None = None,
         trace_id: str | None = None,
@@ -73,6 +86,12 @@ class RequestContext:
             session_id=session_id,
             client_ip=client_ip,
             user_agent=user_agent,
+            request_method=request_method,
+            request_path=request_path,
+            request_started_at=request_started_at or request_start_time,
+            monotonic_start=monotonic_start if monotonic_start is not None else (
+                start_time if start_time is not None else time.perf_counter()
+            ),
         )
 
     @classmethod
@@ -103,6 +122,26 @@ class RequestContext:
     def span_id(self) -> str | None:
         """Alias forwarder to preserve backward compatibility."""
         return self.correlation.span_id
+
+    @property
+    def request_start_time(self) -> str | None:
+        """Alias forwarder to preserve backward compatibility."""
+        return self.request_started_at
+
+    @property
+    def start_time(self) -> float:
+        """Alias forwarder to preserve backward compatibility."""
+        return self.monotonic_start
+
+    @property
+    def elapsed_seconds(self) -> float:
+        """Returns the elapsed time since the request started in seconds."""
+        return time.perf_counter() - self.monotonic_start
+
+    @property
+    def elapsed_ms(self) -> float:
+        """Returns the elapsed time since the request started in milliseconds."""
+        return self.elapsed_seconds * 1000.0
 
 
 _request_context_var: ContextVar[RequestContext | None] = ContextVar(

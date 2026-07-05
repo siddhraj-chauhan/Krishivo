@@ -1,3 +1,5 @@
+"""Application logging configuration and lifecycle manager."""
+
 import logging
 import sys
 from typing import ClassVar

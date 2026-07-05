@@ -1,3 +1,5 @@
+"""Application bootstrap lifecycle hooks and process orchestration."""
+
 import logging
 from typing import ClassVar
 
@@ -43,6 +45,13 @@ class ApplicationLifecycle:
 
         logger.info("Initiating application lifecycle shutdown...")
 
+        # Clean context and registry states
+        from app.shared.context.context import RequestContextManager
+        from app.shared.system.health_registry import health_registry
+
+        RequestContextManager.clear()
+        health_registry.clear()
+
         # Shutdown Telemetry
         shutdown_telemetry()
 
@@ -50,3 +59,4 @@ class ApplicationLifecycle:
         LoggingManager.shutdown()
 
         cls._initialized = False
+

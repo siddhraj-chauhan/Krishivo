@@ -1,3 +1,5 @@
+"""Configuration settings for the Krishivo application."""
+
 from functools import lru_cache
 from typing import Any
 
@@ -82,6 +84,91 @@ class AppSettings(BaseSettings):
     minio: MinioSettings = Field(default_factory=MinioSettings)
     telemetry: TelemetrySettings = Field(default_factory=TelemetrySettings)
 
+    # CORS Settings
+    cors_allowed_origins: list[str] = Field(
+        default_factory=lambda: ["*"],
+        validation_alias="CORS_ALLOWED_ORIGINS",
+    )
+    cors_allow_credentials: bool = Field(
+        default=True,
+        validation_alias="CORS_ALLOW_CREDENTIALS",
+    )
+    cors_allow_methods: list[str] = Field(
+        default_factory=lambda: ["*"],
+        validation_alias="CORS_ALLOW_METHODS",
+    )
+    cors_allow_headers: list[str] = Field(
+        default_factory=lambda: ["*"],
+        validation_alias="CORS_ALLOW_HEADERS",
+    )
+    cors_max_age: int = Field(
+        default=600,
+        validation_alias="CORS_MAX_AGE",
+    )
+
+    # Security Headers
+    security_headers_enabled: bool = Field(
+        default=True,
+        validation_alias="SECURITY_HEADERS_ENABLED",
+    )
+    csp_directives: str = Field(
+        default="default-src 'self'",
+        validation_alias="CSP_DIRECTIVES",
+    )
+    hsts_max_age: int = Field(
+        default=31536000,
+        validation_alias="HSTS_MAX_AGE",
+    )
+    referrer_policy: str = Field(
+        default="strict-origin-when-cross-origin",
+        validation_alias="REFERRER_POLICY",
+    )
+    permissions_policy: str = Field(
+        default="camera=(), microphone=(), geolocation=()",
+        validation_alias="PERMISSIONS_POLICY",
+    )
+
+    # GZip Settings
+    gzip_enabled: bool = Field(
+        default=True,
+        validation_alias="GZIP_ENABLED",
+    )
+    gzip_min_size: int = Field(
+        default=1024,
+        validation_alias="GZIP_MIN_SIZE",
+    )
+
+    # Trusted Hosts
+    trusted_hosts_enabled: bool = Field(
+        default=False,
+        validation_alias="TRUSTED_HOSTS_ENABLED",
+    )
+    trusted_hosts: list[str] = Field(
+        default_factory=lambda: ["localhost", "127.0.0.1"],
+        validation_alias="TRUSTED_HOSTS",
+    )
+
+    # Max Request Body Size (in bytes)
+    max_content_length: int = Field(
+        default=10485760,
+        validation_alias="MAX_CONTENT_LENGTH",
+    )
+
+    # Rate Limiting Settings
+    rate_limit_enabled: bool = Field(
+        default=True,
+        validation_alias="RATE_LIMIT_ENABLED",
+    )
+    rate_limit_default_limit: int = Field(
+        default=100,
+        validation_alias="RATE_LIMIT_DEFAULT_LIMIT",
+    )
+    rate_limit_default_period: int = Field(
+        default=60,
+        validation_alias="RATE_LIMIT_DEFAULT_PERIOD",
+    )
+
+
     @model_validator(mode="before")
     @classmethod
     def assemble_settings(cls, values: Any) -> Any:
@@ -96,6 +183,20 @@ class AppSettings(BaseSettings):
                 values["log_redact_keys"] = [
                     k.strip() for k in raw_keys.split(",") if k.strip()
                 ]
+
+        # Handle other comma-separated list parsing
+        for key in [
+            "CORS_ALLOWED_ORIGINS",
+            "CORS_ALLOW_METHODS",
+            "CORS_ALLOW_HEADERS",
+            "TRUSTED_HOSTS",
+        ]:
+            if key in values:
+                raw_val = values[key]
+                if isinstance(raw_val, str):
+                    values[key.lower()] = [
+                        item.strip() for item in raw_val.split(",") if item.strip()
+                    ]
 
         # Construct nested configurations from flat environment variables
         db_data = {
@@ -142,6 +243,7 @@ class AppSettings(BaseSettings):
         values["telemetry"] = telemetry_data
 
         return values
+
 
 @lru_cache
 def get_settings() -> AppSettings:

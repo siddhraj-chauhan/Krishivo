@@ -1,0 +1,11 @@
+"""HTTP Header Constants."""
+
+X_REQUEST_ID = "X-Request-ID"
+X_CORRELATION_ID = "X-Correlation-ID"
+X_RESPONSE_TIME = "X-Response-Time"
+CONTENT_TYPE = "Content-Type"
+AUTHORIZATION = "Authorization"
+COOKIE = "Cookie"
+TRANSFER_ENCODING = "Transfer-Encoding"
+CONTENT_LENGTH = "Content-Length"
+ACCEPT_ENCODING = "Accept-Encoding"

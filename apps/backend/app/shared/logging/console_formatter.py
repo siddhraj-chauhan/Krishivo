@@ -1,3 +1,5 @@
+"""Console log formatter for local development environment."""
+
 import logging
 from typing import Any, ClassVar
 
