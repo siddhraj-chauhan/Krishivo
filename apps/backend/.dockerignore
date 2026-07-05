@@ -1,0 +1,29 @@
+# Exclude virtual environments and local caches
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Exclude local environment configs and keys
+.env
+.env.local
+*.pem
+
+# Exclude code quality and runner configs
+Taskfile.yml
+docker-compose.yml
+.git/
+.github/
+.pre-commit-config.yaml
+
+# Exclude documentation and test files
+docs/
+tests/
+*.md

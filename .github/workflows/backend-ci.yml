@@ -1,0 +1,55 @@
+name: Krishivo Backend CI
+
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'apps/backend/**'
+      - '.github/workflows/backend-ci.yml'
+  pull_request:
+    branches: [ main, master ]
+    paths:
+      - 'apps/backend/**'
+      - '.github/workflows/backend-ci.yml'
+
+jobs:
+  check-and-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/backend
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          version: 'latest'
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync
+
+      - name: Lint and Format Checks (Ruff)
+        run: |
+          uv run ruff format --check app tests
+          uv run ruff check app tests
+
+      - name: Static Type Checking (MyPy)
+        run: uv run mypy app
+
+      - name: Security Check (Bandit)
+        run: uv run bandit -r app/
+
+      - name: Dependency Vulnerability Check (pip-audit)
+        run: uv run pip-audit
+
+      - name: Run Test Suite (Pytest)
+        run: uv run pytest

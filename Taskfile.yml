@@ -1,0 +1,45 @@
+version: '3'
+
+tasks:
+  dev:
+    desc: Run the development FastAPI server (Hot reloading)
+    cmds:
+      - uv run --directory apps/backend uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  test:
+    desc: Run test suite with coverage
+    cmds:
+      - uv run --directory apps/backend pytest
+
+  lint:
+    desc: Run linters (Ruff check, MyPy) and security scanners (Bandit, pip-audit)
+    cmds:
+      - uv run --directory apps/backend ruff check app tests
+      - uv run --directory apps/backend mypy app
+      - uv run --directory apps/backend bandit -r app/
+      - uv run --directory apps/backend pip-audit
+
+  format:
+    desc: Format source code using Ruff
+    cmds:
+      - uv run --directory apps/backend ruff format app tests
+
+  migrate:
+    desc: Run migrations (Placeholder for future milestones)
+    cmds:
+      - echo "Migrations are not in scope for Milestone 1 foundation."
+
+  seed:
+    desc: Seed development database (Placeholder for future milestones)
+    cmds:
+      - echo "Seeding is not in scope for Milestone 1 foundation."
+
+  docker-up:
+    desc: Start local infrastructure and backend containers
+    cmds:
+      - docker compose up -d
+
+  docker-down:
+    desc: Stop local infrastructure and backend containers
+    cmds:
+      - docker compose down

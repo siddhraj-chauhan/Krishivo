@@ -1,0 +1,5 @@
+# ==============================================================================
+# NOTICE: Taskfile.yml has been moved to the repository root.
+# Please run task commands from the root of the monorepo:
+#   cd ../.. && task dev
+# ==============================================================================

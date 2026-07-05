@@ -1,0 +1,31 @@
+{
+  "name": "Krishivo Development Workspace",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": "."
+  },
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "charliermarsh.ruff",
+        "ms-python.mypy-type-checker",
+        "ms-azuretools.vscode-docker",
+        "go-task.task"
+      ],
+      "settings": {
+        "python.defaultInterpreterPath": "/workspace/apps/backend/.venv/bin/python",
+        "python.testing.pytestEnabled": true,
+        "python.testing.unittestEnabled": false,
+        "python.testing.pytestArgs": [
+          "apps/backend/tests"
+        ]
+      }
+    }
+  },
+  "postCreateCommand": "uv sync --directory apps/backend",
+  "remoteUser": "vscode"
+}

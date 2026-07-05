@@ -1,0 +1,3 @@
+# UV Configuration File
+[pip]
+universal = true
