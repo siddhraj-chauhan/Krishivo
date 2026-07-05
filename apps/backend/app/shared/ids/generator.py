@@ -1,5 +1,7 @@
 import uuid
+
 from app.shared.interfaces.id_generator import IdentifierGenerator
+
 
 class UuidIdentifierGenerator(IdentifierGenerator):
     """Concrete IdentifierGenerator implementing UUIDv4 string generation."""

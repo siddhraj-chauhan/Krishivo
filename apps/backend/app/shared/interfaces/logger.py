@@ -1,5 +1,6 @@
 from typing import Any, Protocol
 
+
 class Logger(Protocol):
     def info(self, msg: str, *args: Any, **kwargs: Any) -> None:
         """Log an informational message."""

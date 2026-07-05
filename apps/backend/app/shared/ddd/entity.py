@@ -1,21 +1,22 @@
 from abc import ABC
-from typing import Any, Generic, TypeVar
+from typing import Any, TypeVar
 
 ID = TypeVar("ID")
 
-class Entity(ABC, Generic[ID]):
+class Entity[ID](ABC):  # noqa: B024
     """Base class for Domain Entities.
-    
+
     Purpose:
-        Represents a domain concept that has a unique identity that persists across state changes.
-        Unlike Value Objects, Entities are not defined by their attributes but by their ID. Two
-        Entities with the same ID but different attributes are considered the same entity instance.
-        
+        Represents a domain concept that has a unique identity that persists
+        across state changes. Unlike Value Objects, Entities are not defined by
+        their attributes but by their ID. Two Entities with the same ID but
+        different attributes are considered the same entity instance.
+
     Responsibilities:
         - Maintain and protect a unique identity (`id`).
         - Enforce identity-based equality (`__eq__`, `__hash__`).
         - Ensure identifier immutability after construction.
-        
+
     Usage Rules:
         - Inherit from this class and parameterize the ID type (e.g., `Entity[UUID]`).
         - The `id` property is read-only. Avoid hacking/overriding `_id` directly.

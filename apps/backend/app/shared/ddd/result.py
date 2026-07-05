@@ -1,32 +1,35 @@
-from typing import Generic, Optional, TypeVar
+from typing import TypeVar
 
 T = TypeVar("T")
 E = TypeVar("E")
 
-class Result(Generic[T, E]):
+class Result[T, E]:
     """Result pattern representation for operations.
-    
+
     Purpose:
-        Replaces standard exceptions for expected business errors (e.g., validation failures,
-        not found, business rule violations) by returning an explicit success or failure state.
-        This leads to self-documenting code and forces handling of both outcomes.
-        
+        Replaces standard exceptions for expected business errors (e.g.,
+        validation failures, not found, business rule violations) by
+        returning an explicit success or failure state. This leads to
+        self-documenting code and forces handling of both outcomes.
+
     Responsibilities:
-        - Maintain absolute consistency: a Result is either a Success or a Failure.
+        - Maintain absolute consistency: a Result is either success or failure.
         - Enforce that a successful result does not contain an error.
-        - Enforce that a failed result does not contain a value, and must contain an error.
-        - Raise ValueError if code attempts to read value from a failure or error from a success.
-        
+        - Enforce that a failed result contains an error and no value.
+        - Raise ValueError if code attempts to read value from a failure
+          or error from a success.
+
     Usage Rules:
         - Construct success results using `Result.success(value)`.
         - Construct failure results using `Result.failure(error)`.
-        - Check `result.is_success` or `result.is_failure` before retrieving `result.value` or `result.error`.
+        - Check `result.is_success` or `result.is_failure` before retrieving
+          `result.value` or `result.error`.
     """
     def __init__(
         self,
         is_success: bool,
-        value: Optional[T] = None,
-        error: Optional[E] = None,
+        value: T | None = None,
+        error: E | None = None,
     ):
         if is_success and error is not None:
             raise ValueError("A successful Result cannot have an error.")

@@ -1,11 +1,14 @@
-from typing import Any, Optional, Protocol
+from typing import Any, Protocol
+
 
 class Cache(Protocol):
-    async def get(self, key: str) -> Optional[Any]:
+    async def get(self, key: str) -> Any | None:
         """Retrieve a value from the cache."""
         ...
 
-    async def set(self, key: str, value: Any, expire_seconds: Optional[int] = None) -> None:
+    async def set(
+        self, key: str, value: Any, expire_seconds: int | None = None
+    ) -> None:
         """Store a value in the cache with optional TTL."""
         ...
 

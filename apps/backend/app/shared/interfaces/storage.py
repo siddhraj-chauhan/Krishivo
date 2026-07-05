@@ -1,5 +1,6 @@
 from typing import BinaryIO, Protocol
 
+
 class Storage(Protocol):
     async def upload_file(
         self,

@@ -1,7 +1,9 @@
 from functools import lru_cache
 from typing import Any
+
 from pydantic import BaseModel, Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
 
 class DatabaseSettings(BaseModel):
     """Configuration settings for the PostgreSQL database."""
@@ -52,7 +54,7 @@ class TelemetrySettings(BaseModel):
 
 class AppSettings(BaseSettings):
     """Global Application configuration settings.
-    
+
     Reads from environment variables and .env file. Houses all nested settings.
     """
     model_config = SettingsConfigDict(
@@ -66,6 +68,13 @@ class AppSettings(BaseSettings):
     api_prefix: str = Field(default="/api", validation_alias="API_PREFIX")
     api_version: str = Field(default="v1", validation_alias="API_VERSION")
     log_level: str = Field(default="INFO", validation_alias="LOG_LEVEL")
+    log_redact_keys: list[str] = Field(
+        default_factory=lambda: [
+            "password", "secret", "token", "authorization", "cookie",
+            "api_key", "private_key", "access_token", "refresh_token"
+        ],
+        validation_alias="LOG_REDACT_KEYS"
+    )
 
     db: DatabaseSettings = Field(default_factory=DatabaseSettings)
     redis: RedisSettings = Field(default_factory=RedisSettings)
@@ -79,6 +88,14 @@ class AppSettings(BaseSettings):
         """Parses flat environment variables into nested BaseModel config structures."""
         if not isinstance(values, dict):
             return values
+
+        # Handle LOG_REDACT_KEYS comma-separated list parsing
+        if "LOG_REDACT_KEYS" in values:
+            raw_keys = values["LOG_REDACT_KEYS"]
+            if isinstance(raw_keys, str):
+                values["log_redact_keys"] = [
+                    k.strip() for k in raw_keys.split(",") if k.strip()
+                ]
 
         # Construct nested configurations from flat environment variables
         db_data = {
@@ -104,12 +121,17 @@ class AppSettings(BaseSettings):
             "port": int(values.get("MINIO_PORT", 9000)),
             "access_key": values.get("MINIO_ACCESS_KEY", "change_me"),
             "secret_key": values.get("MINIO_SECRET_KEY", "change_me"),
-            "use_ssl": str(values.get("MINIO_USE_SSL", "false")).lower() in ("true", "1", "yes"),
+            "use_ssl": (
+                str(values.get("MINIO_USE_SSL", "false")).lower()
+                in ("true", "1", "yes")
+            ),
         }
 
         telemetry_data = {
             "service_name": values.get("OTEL_SERVICE_NAME", "krishivo-backend"),
-            "endpoint": values.get("OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:4317"),
+            "endpoint": values.get(
+                "OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:4317"
+            ),
             "traces_sampler": values.get("OTEL_TRACES_SAMPLER", "always_on"),
         }
 
