@@ -335,7 +335,8 @@ def test_event_envelope() -> None:
     class MyTestEvent(DomainEvent):
         pass
 
-    event = MyTestEvent()
+    clock = SystemClock()
+    event = MyTestEvent(occurred_at=clock.now())
     envelope = EventEnvelope(
         event_id=uuid4(),
         occurred_at=SystemClock().now(),

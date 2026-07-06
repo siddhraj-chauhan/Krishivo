@@ -2,8 +2,6 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID, uuid4
 
-from app.shared.utils.clock import SystemClock
-
 
 class DomainEvent:
     """Base class for all Domain Events.
@@ -31,5 +29,9 @@ class DomainEvent:
         metadata: dict[str, Any] | None = None,
     ):
         self.event_id: UUID = event_id or uuid4()
-        self.occurred_at: datetime = occurred_at or SystemClock().now()
+        # Ensure occurred_at is strictly supplied by the caller/factory
+        # using a valid Clock implementation.
+        if occurred_at is None:
+            raise ValueError("occurred_at must be explicitly provided.")
+        self.occurred_at: datetime = occurred_at
         self.metadata: dict[str, Any] = metadata or {}

@@ -65,6 +65,25 @@ class TelemetrySettings(BaseModel):
     endpoint: str = Field(default="http://localhost:4317")
     traces_sampler: str = Field(default="always_on")
 
+class PasswordPolicySettings(BaseModel):
+    """Configuration settings for password validation rules."""
+    min_length: int = Field(default=8)
+    max_length: int = Field(default=64)
+    require_uppercase: bool = Field(default=True)
+    require_lowercase: bool = Field(default=True)
+    require_number: bool = Field(default=True)
+    require_special: bool = Field(default=True)
+
+class SecuritySettings(BaseModel):
+    """Security configurations including JWT and Auth."""
+    secret_key: str = Field(default="super_secret_key_change_me_in_production")
+    algorithm: str = Field(default="HS256")
+    access_token_expire_minutes: int = Field(default=30)
+    refresh_token_expire_days: int = Field(default=7)
+    password_policy: PasswordPolicySettings = Field(
+        default_factory=PasswordPolicySettings
+    )
+
 class AppSettings(BaseSettings):
     """Global Application configuration settings.
 
@@ -94,6 +113,7 @@ class AppSettings(BaseSettings):
     qdrant: QdrantSettings = Field(default_factory=QdrantSettings)
     minio: MinioSettings = Field(default_factory=MinioSettings)
     telemetry: TelemetrySettings = Field(default_factory=TelemetrySettings)
+    security: SecuritySettings = Field(default_factory=SecuritySettings)
 
     # CORS Settings
     cors_allowed_origins: list[str] = Field(
@@ -264,11 +284,41 @@ class AppSettings(BaseSettings):
             "traces_sampler": values.get("OTEL_TRACES_SAMPLER", "always_on"),
         }
 
+        security_data = {
+            "secret_key": values.get(
+                "SECRET_KEY", "super_secret_key_change_me_in_production"
+            ),
+            "algorithm": values.get("ALGORITHM", "HS256"),
+            "access_token_expire_minutes": int(
+                values.get("ACCESS_TOKEN_EXPIRE_MINUTES", 30)
+            ),
+            "refresh_token_expire_days": int(
+                values.get("REFRESH_TOKEN_EXPIRE_DAYS", 7)
+            ),
+            "password_policy": {
+                "min_length": int(values.get("PASSWORD_MIN_LENGTH", 8)),
+                "max_length": int(values.get("PASSWORD_MAX_LENGTH", 64)),
+                "require_uppercase": str(
+                    values.get("PASSWORD_REQUIRE_UPPERCASE", "true")
+                ).lower() in ("true", "1", "yes"),
+                "require_lowercase": str(
+                    values.get("PASSWORD_REQUIRE_LOWERCASE", "true")
+                ).lower() in ("true", "1", "yes"),
+                "require_number": str(
+                    values.get("PASSWORD_REQUIRE_NUMBER", "true")
+                ).lower() in ("true", "1", "yes"),
+                "require_special": str(
+                    values.get("PASSWORD_REQUIRE_SPECIAL", "true")
+                ).lower() in ("true", "1", "yes"),
+            }
+        }
+
         values["db"] = db_data
         values["redis"] = redis_data
         values["qdrant"] = qdrant_data
         values["minio"] = minio_data
         values["telemetry"] = telemetry_data
+        values["security"] = security_data
 
         return values
 

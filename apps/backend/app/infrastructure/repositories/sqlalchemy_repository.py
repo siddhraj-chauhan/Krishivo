@@ -6,6 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.infrastructure.database.exceptions import translate_db_exception
+from app.shared.ddd.aggregate_root import AggregateRoot
 from app.shared.ddd.specification import Specification
 from app.shared.persistence.mapper import Mapper
 from app.shared.persistence.pagination import PageRequest, PageResult
@@ -32,6 +33,13 @@ class SqlAlchemyRepository[DomainT, OrmT, ID](Repository[DomainT, ID]):
     def _is_soft_delete_model(self) -> bool:
         """Determines if the ORM model supports soft deletion."""
         return hasattr(self.model_class, "deleted_at")
+
+    def _track_aggregate(self, entity: DomainT) -> None:
+        """Tracks the aggregate in the session so the UnitOfWork can extract events."""
+        if isinstance(entity, AggregateRoot):
+            if "aggregates" not in self.session.info:
+                self.session.info["aggregates"] = set()
+            self.session.info["aggregates"].add(entity)
 
     async def get_by_id(self, id: ID) -> DomainT | None:
         try:
@@ -121,6 +129,8 @@ class SqlAlchemyRepository[DomainT, OrmT, ID](Repository[DomainT, ID]):
             self.session.add(orm_obj)
         except Exception as e:
             raise translate_db_exception(e) from e
+        else:
+            self._track_aggregate(entity)
 
     async def update(self, entity: DomainT) -> None:
         try:
@@ -128,6 +138,8 @@ class SqlAlchemyRepository[DomainT, OrmT, ID](Repository[DomainT, ID]):
             await self.session.merge(orm_obj)
         except Exception as e:
             raise translate_db_exception(e) from e
+        else:
+            self._track_aggregate(entity)
 
     async def delete(self, entity: DomainT) -> None:
         try:
@@ -139,6 +151,8 @@ class SqlAlchemyRepository[DomainT, OrmT, ID](Repository[DomainT, ID]):
             await self.delete_by_id(entity_id)
         except Exception as e:
             raise translate_db_exception(e) from e
+        else:
+            self._track_aggregate(entity)
 
     async def delete_by_id(self, id: ID) -> None:
         try:

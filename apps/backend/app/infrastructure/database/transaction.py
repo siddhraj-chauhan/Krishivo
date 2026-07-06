@@ -7,6 +7,7 @@ from typing import Self
 from sqlalchemy.ext.asyncio import AsyncSession, AsyncSessionTransaction
 
 from app.infrastructure.database.exceptions import translate_db_exception
+from app.shared.events.event_bus import EventBus
 from app.shared.persistence.unit_of_work import UnitOfWork
 
 logger = logging.getLogger(__name__)
@@ -15,12 +16,16 @@ logger = logging.getLogger(__name__)
 class SqlAlchemyUnitOfWork(UnitOfWork):
     """SQLAlchemy implementation of the UnitOfWork protocol.
 
-    Manages AsyncSession transaction boundaries, supporting nested transactions.
+    Manages AsyncSession transaction boundaries, supporting nested transactions,
+    and coordinates domain event publishing prior to commit.
     """
 
-    def __init__(self, session: AsyncSession) -> None:
+    def __init__(
+        self, session: AsyncSession, event_bus: EventBus | None = None
+    ) -> None:
         self.session = session
         self._transaction: AsyncSessionTransaction | None = None
+        self._event_bus = event_bus
 
     async def __aenter__(self) -> Self:
         try:
@@ -48,10 +53,24 @@ class SqlAlchemyUnitOfWork(UnitOfWork):
         except Exception as e:
             raise translate_db_exception(e) from e
 
+    async def _publish_domain_events(self) -> None:
+        if not self._event_bus:
+            return
+        aggregates = self.session.info.get("aggregates", set())
+        for aggregate in aggregates:
+            events = aggregate.domain_events
+            if events:
+                await self._event_bus.publish_many(list(events))
+                aggregate.clear_events()
+        # Ensure we clear the tracked aggregates so they don't get processed again
+        self.session.info["aggregates"] = set()
+
     async def commit(self) -> None:
         try:
             if self._transaction:
                 await self.session.commit()
+                # Strictly publish after a successful commit
+                await self._publish_domain_events()
         except Exception as e:
             raise translate_db_exception(e) from e
 

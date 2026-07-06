@@ -307,6 +307,61 @@ async def test_unit_of_work_commit_rollback(engine: AsyncEngine) -> None:
         assert len(result.scalars().all()) == 1
 
 
+@pytest.mark.asyncio(loop_scope="session")
+async def test_uow_session_reuse(engine: AsyncEngine) -> None:
+    """Verifies that the same session can be reused across multiple UoWs.
+    This ensures session ownership was decoupled from the UoW lifecycle."""
+    mapper = ProductMapper()
+
+    async with engine.begin() as conn:
+        await conn.execute(text("DELETE FROM test_products"))
+
+    async with AsyncSession(engine, expire_on_commit=False) as session:
+        repo = SqlAlchemyRepository[ProductDomainEntity, ProductOrm, uuid.UUID](
+            session=session, model_class=ProductOrm, mapper=mapper
+        )
+
+        # 1. First Unit of Work: Commit
+        uow1 = SqlAlchemyUnitOfWork(session)
+        async with uow1:
+            entity1 = ProductDomainEntity(id=None, name="Mango Seeds")
+            await repo.add(entity1)
+
+        # Session is still alive and healthy, we can start another transaction
+        assert session.is_active
+
+        # 2. Second Unit of Work: Rollback
+        uow2 = SqlAlchemyUnitOfWork(session)
+        try:
+            async with uow2:
+                entity2 = ProductDomainEntity(id=None, name="Poisonous Seeds")
+                await repo.add(entity2)
+                raise ValueError("Rollback poison seeds")
+        except ValueError:
+            pass
+
+        # Session is STILL alive
+        assert session.is_active
+
+        # 3. Third Unit of Work: Commit
+        uow3 = SqlAlchemyUnitOfWork(session)
+        async with uow3:
+            entity3 = ProductDomainEntity(id=None, name="Apple Seeds")
+            await repo.add(entity3)
+
+    # Verify results (Mango and Apple persisted, Poisonous rolled back)
+    async with AsyncSession(engine) as verify:
+        result = await verify.execute(
+            select(ProductOrm).where(ProductOrm.deleted_at.is_(None))
+        )
+        products = result.scalars().all()
+        assert len(products) == 2
+        names = {p.name for p in products}
+        assert "Mango Seeds" in names
+        assert "Apple Seeds" in names
+        assert "Poisonous Seeds" not in names
+
+
 # 7. Test Database Health checks
 @pytest.mark.asyncio(loop_scope="session")
 async def test_database_health_check(engine: AsyncEngine, session_db_url: str) -> None:  # noqa: ARG001
