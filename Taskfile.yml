@@ -25,14 +25,35 @@ tasks:
       - uv run --directory apps/backend ruff format app tests
 
   migrate:
-    desc: Run migrations (Placeholder for future milestones)
+    desc: Run all pending database migrations (upgrade to head)
     cmds:
-      - echo "Migrations are not in scope for Milestone 1 foundation."
+      - uv run --directory apps/backend alembic upgrade head
+
+  upgrade:
+    desc: Upgrade database schema to a specified revision or head
+    cmds:
+      - uv run --directory apps/backend alembic upgrade {{.CLI_ARGS | default "head"}}
+
+  revision:
+    desc: Create a new auto-generated database migration revision
+    cmds:
+      - uv run --directory apps/backend alembic revision --autogenerate -m "{{.CLI_ARGS | default 'new_revision'}}"
+
+  downgrade:
+    desc: Downgrade database schema by specified steps or to a revision
+    cmds:
+      - uv run --directory apps/backend alembic downgrade {{.CLI_ARGS | default "-1"}}
+
+  reset-db:
+    desc: Reset database by downgrading to base and re-migrating to head
+    cmds:
+      - uv run --directory apps/backend alembic downgrade base
+      - uv run --directory apps/backend alembic upgrade head
 
   seed:
-    desc: Seed development database (Placeholder for future milestones)
+    desc: Seed development database with initial dataset
     cmds:
-      - echo "Seeding is not in scope for Milestone 1 foundation."
+      - uv run --directory apps/backend python -m app.bootstrap.seed
 
   docker-up:
     desc: Start local infrastructure and backend containers

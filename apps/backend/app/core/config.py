@@ -14,10 +14,21 @@ class DatabaseSettings(BaseModel):
     user: str = Field(default="krishivo")
     password: str = Field(default="change_me")
     name: str = Field(default="krishivo_db")
+    url_override: str | None = Field(default=None)
+    pool_size: int = Field(default=20)
+    max_overflow: int = Field(default=10)
+    pool_timeout: float = Field(default=30.0)
+    pool_recycle: int = Field(default=1800)
+    pool_pre_ping: bool = Field(default=True)
+    isolation_level: str = Field(default="READ COMMITTED")
+    echo_sql: bool = Field(default=False)
+    statement_timeout: int | None = Field(default=30000)
 
     @property
     def url(self) -> str:
         """Returns the asyncpg connection DSN."""
+        if self.url_override:
+            return self.url_override
         return f"postgresql+asyncpg://{self.user}:{self.password}@{self.host}:{self.port}/{self.name}"
 
 class RedisSettings(BaseModel):
@@ -205,6 +216,23 @@ class AppSettings(BaseSettings):
             "user": values.get("DB_USER", "krishivo"),
             "password": values.get("DB_PASSWORD", "change_me"),
             "name": values.get("DB_NAME", "krishivo_db"),
+            "url_override": values.get("DB_URL"),
+            "pool_size": int(values.get("DB_POOL_SIZE", 20)),
+            "max_overflow": int(values.get("DB_MAX_OVERFLOW", 10)),
+            "pool_timeout": float(values.get("DB_POOL_TIMEOUT", 30.0)),
+            "pool_recycle": int(values.get("DB_POOL_RECYCLE", 1800)),
+            "pool_pre_ping": (
+                str(values.get("DB_POOL_PRE_PING", "true")).lower()
+                in ("true", "1", "yes")
+            ),
+            "isolation_level": values.get("DB_ISOLATION_LEVEL", "READ COMMITTED"),
+            "echo_sql": (
+                str(values.get("DB_ECHO", "false")).lower()
+                in ("true", "1", "yes")
+            ),
+            "statement_timeout": (
+                int(values.get("DB_STATEMENT_TIMEOUT", 30000) or 30000)
+            ),
         }
 
         redis_data = {

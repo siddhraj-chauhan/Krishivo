@@ -104,3 +104,91 @@ class ConflictError(AppException):
         details: dict[str, Any] | None = None,
     ) -> None:
         super().__init__(message, code, 409, details)
+
+
+class DatabaseException(InfrastructureException):
+    """Base exception for all database-related errors."""
+
+    def __init__(
+        self,
+        message: str = "Database error occurred",
+        code: str = "database_error",
+        status_code: int = 500,
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(message, code, status_code, details)
+
+
+class DatabaseConflictError(ConflictError):
+    """Raised when database unique/integrity constraints are violated."""
+
+    def __init__(
+        self,
+        message: str = "Database resource conflict",
+        code: str = "database_conflict",
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(message, code, details)
+
+
+class DatabaseTimeoutError(DatabaseException):
+    """Raised when a database operation times out."""
+
+    def __init__(
+        self,
+        message: str = "Database operation timed out",
+        code: str = "database_timeout",
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(message, code, 504, details)
+
+
+class DatabaseDeadlockError(DatabaseException):
+    """Raised when a database deadlock is detected."""
+
+    def __init__(
+        self,
+        message: str = "Database transaction deadlock detected",
+        code: str = "database_deadlock",
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(message, code, 500, details)
+
+
+class DatabaseSerializationError(DatabaseException):
+    """Raised on transaction serialization failures."""
+
+    def __init__(
+        self,
+        message: str = "Database transaction serialization failed",
+        code: str = "database_serialization_failure",
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(message, code, 500, details)
+
+
+class DatabaseConnectionError(DatabaseException):
+    """Raised when connection to the database fails."""
+
+    def __init__(
+        self,
+        message: str = "Database connection failed",
+        code: str = "database_connection_failure",
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(message, code, 500, details)
+
+
+class DatabaseConcurrencyError(ConflictError):
+    """Raised on optimistic locking / concurrency check failures."""
+
+    def __init__(
+        self,
+        message: str = (
+            "Stale data detected. Resource has been modified by another process."
+        ),
+        code: str = "database_concurrency_failure",
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(message, code, details)
+

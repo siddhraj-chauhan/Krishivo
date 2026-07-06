@@ -6,6 +6,13 @@ from app.shared.errors.builders import build_problem_details
 from app.shared.errors.exceptions import (
     AppException,
     ConflictError,
+    DatabaseConcurrencyError,
+    DatabaseConflictError,
+    DatabaseConnectionError,
+    DatabaseDeadlockError,
+    DatabaseException,
+    DatabaseSerializationError,
+    DatabaseTimeoutError,
     DomainException,
     ForbiddenError,
     InfrastructureException,
@@ -24,11 +31,22 @@ class ErrorCode(StrEnum):
     VALIDATION_ERROR = "validation_error"
     INTERNAL_SERVER_ERROR = "internal_server_error"
     INFRASTRUCTURE_ERROR = "infrastructure_error"
+    DATABASE_ERROR = "database_error"
+    DATABASE_CONFLICT = "database_conflict"
+    DATABASE_CONNECTION_FAILURE = "database_connection_failure"
+    DATABASE_CONCURRENCY_FAILURE = "database_concurrency_failure"
 
 
 __all__ = [
     "AppException",
     "ConflictError",
+    "DatabaseConcurrencyError",
+    "DatabaseConflictError",
+    "DatabaseConnectionError",
+    "DatabaseDeadlockError",
+    "DatabaseException",
+    "DatabaseSerializationError",
+    "DatabaseTimeoutError",
     "DomainException",
     "ErrorCode",
     "ForbiddenError",

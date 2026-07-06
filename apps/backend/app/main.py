@@ -21,11 +21,11 @@ rate_limiter = InMemoryRateLimiter()
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
     """Manages application startup and shutdown lifecycle hooks."""
-    ApplicationLifecycle.startup(settings)
+    await ApplicationLifecycle.startup(settings)
     try:
         yield
     finally:
-        ApplicationLifecycle.shutdown()
+        await ApplicationLifecycle.shutdown()
 
 
 def create_app() -> FastAPI:

@@ -85,7 +85,7 @@ minversion = "8.0"
 addopts = "-ra -q --tb=short --cov=app --cov-report=term-missing"
 testpaths = ["tests", "app/modules"]
 asyncio_mode = "auto"
-asyncio_default_fixture_loop_scope = "function"
+asyncio_default_fixture_loop_scope = "session"
 
 [tool.coverage.run]
 source = ["app"]

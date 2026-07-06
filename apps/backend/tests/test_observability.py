@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+from typing import Any
 from unittest.mock import MagicMock, patch
 from uuid import uuid4
 
@@ -279,27 +280,45 @@ def test_logging_manager_lifecycle() -> None:
         assert LoggingManager._configured is False
 
 
-def test_application_lifecycle() -> None:
+@pytest.mark.asyncio
+async def test_application_lifecycle() -> None:
     settings = AppSettings(
         ENV="development",
         LOG_LEVEL="DEBUG"
     )
     log_mgr_path = "app.shared.logging.logging.LoggingManager"
+    db_sess_path = "app.infrastructure.database.session.session_manager"
+    db_health_path = "app.infrastructure.database.health.DatabaseHealthReporter"
+    reg_path = "app.shared.system.health_registry.health_registry"
     with (
         patch(f"{log_mgr_path}.configure") as mock_log_configure,
         patch(f"{log_mgr_path}.shutdown") as mock_log_shutdown,
         patch("app.bootstrap.lifecycle.setup_telemetry") as mock_tel_setup,
         patch("app.bootstrap.lifecycle.shutdown_telemetry") as mock_tel_shutdown,
+        patch(f"{db_sess_path}.initialize") as mock_db_init,
+        patch(f"{db_sess_path}.close") as mock_db_close,
+        patch(f"{db_health_path}.check_health") as mock_db_health,
+        patch(f"{reg_path}.register") as mock_health_reg,
+        patch(f"{reg_path}.clear") as mock_health_clear,
     ):
-        ApplicationLifecycle.startup(settings)
+        # Create a mock health report using a coroutine since check_health is async
+        async def mock_health() -> Any:
+            return MagicMock(status="healthy")
+        mock_db_health.side_effect = mock_health
+
+        await ApplicationLifecycle.startup(settings)
         assert ApplicationLifecycle._initialized is True
         mock_log_configure.assert_called_once_with(settings)
         mock_tel_setup.assert_called_once_with(settings)
+        mock_db_init.assert_called_once_with(settings)
+        mock_health_reg.assert_called_once()
 
-        ApplicationLifecycle.shutdown()
+        await ApplicationLifecycle.shutdown()
         assert ApplicationLifecycle._initialized is False
         mock_tel_shutdown.assert_called_once()
         mock_log_shutdown.assert_called_once()
+        mock_db_close.assert_called_once()
+        mock_health_clear.assert_called_once()
 
 
 def test_system_information() -> None:
